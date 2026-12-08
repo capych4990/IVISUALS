@@ -2,8 +2,10 @@ name: Build MiniWar
 
 on:
   push:
-  pull_request:
   workflow_dispatch:
+
+env:
+  FORGE_VERSION: 1.21.11-61.2.0
 
 jobs:
   build:
@@ -18,10 +20,22 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      - name: Prepare project (MDK + mod zip)
+        run: |
+          curl -fL -o mdk.zip "https://maven.minecraftforge.net/net/minecraftforge/forge/${FORGE_VERSION}/forge-${FORGE_VERSION}-mdk.zip"
+          mkdir mdk && unzip -q mdk.zip -d mdk
+          D=$(dirname "$(find mdk -name gradlew | head -1)")
+          echo "PROJECT_DIR=$D" >> "$GITHUB_ENV"
+          unzip -q miniwar.zip -d modsrc
+          rm -rf "$D"/src/main/java/*
+          cp -r modsrc/*/src/. "$D"/src/
+          sed -i 's/^mod_id=.*/mod_id=miniwar/; s/^mod_name=.*/mod_name=MiniWar/' "$D"/gradle.properties
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build
+        working-directory: ${{ env.PROJECT_DIR }}
         run: |
           chmod +x gradlew
           ./gradlew build --no-daemon
@@ -30,5 +44,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: MiniWar-jar
-          path: build/libs/*.jar
+          path: ${{ env.PROJECT_DIR }}/build/libs/*.jar
           if-no-files-found: error
