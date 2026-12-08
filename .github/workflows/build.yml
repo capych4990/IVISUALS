@@ -20,15 +20,22 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Prepare project (MDK + mod zip)
+      - name: Prepare project
         run: |
-          curl -fL -o mdk.zip "https://maven.minecraftforge.net/net/minecraftforge/forge/${FORGE_VERSION}/forge-${FORGE_VERSION}-mdk.zip"
-          mkdir mdk && unzip -q mdk.zip -d mdk
-          D=$(dirname "$(find mdk -name gradlew | head -1)")
+          ZIP=$(find . -name "*.zip" -not -path "./.git/*" | head -1)
+          if [ -z "$ZIP" ]; then
+            echo "ZIP-файл мода не найден. Файлы в репозитории:"
+            ls -R | head -50
+            exit 1
+          fi
+          echo "Нашёл мод: $ZIP"
+          curl -fL -o /tmp/mdk.zip "https://maven.minecraftforge.net/net/minecraftforge/forge/${FORGE_VERSION}/forge-${FORGE_VERSION}-mdk.zip"
+          mkdir /tmp/mdk && unzip -q /tmp/mdk.zip -d /tmp/mdk
+          D=$(dirname "$(find /tmp/mdk -name gradlew | head -1)")
           echo "PROJECT_DIR=$D" >> "$GITHUB_ENV"
-          unzip -q miniwar.zip -d modsrc
+          unzip -q "$ZIP" -d /tmp/modsrc
           rm -rf "$D"/src/main/java/*
-          cp -r modsrc/*/src/. "$D"/src/
+          cp -r "$(dirname "$(find /tmp/modsrc -type d -name src | head -1)")"/src/. "$D"/src/
           sed -i 's/^mod_id=.*/mod_id=miniwar/; s/^mod_name=.*/mod_name=MiniWar/' "$D"/gradle.properties
 
       - name: Set up Gradle
