@@ -36,7 +36,10 @@ jobs:
           unzip -q "$ZIP" -d /tmp/modsrc
           rm -rf "$D"/src/main/java/*
           cp -r "$(dirname "$(find /tmp/modsrc -type d -name src | head -1)")"/src/. "$D"/src/
-          sed -i 's/^mod_id=.*/mod_id=miniwar/; s/^mod_name=.*/mod_name=MiniWar/' "$D"/gradle.properties
+          sed -i -E 's/^mod_id[[:space:]]*=.*/mod_id=miniwar/; s/^mod_name[[:space:]]*=.*/mod_name=MiniWar/' "$D"/gradle.properties
+          grep -q '^mod_id=miniwar' "$D"/gradle.properties || echo "mod_id=miniwar" >> "$D"/gradle.properties
+          echo "--- gradle.properties ---"
+          grep -n "^mod_" "$D"/gradle.properties
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -46,6 +49,11 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew build --no-daemon
+
+      - name: Show mods.toml from jar
+        run: |
+          J=$(ls ${{ env.PROJECT_DIR }}/build/libs/*.jar | head -1)
+          unzip -p "$J" META-INF/mods.toml | head -30
 
       - name: Upload jar
         uses: actions/upload-artifact@v4
