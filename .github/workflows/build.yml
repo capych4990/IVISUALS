@@ -37,9 +37,35 @@ jobs:
           rm -rf "$D"/src/main/java/*
           cp -r "$(dirname "$(find /tmp/modsrc -type d -name src | head -1)")"/src/. "$D"/src/
           sed -i -E 's/^mod_id[[:space:]]*=.*/mod_id=miniwar/; s/^mod_name[[:space:]]*=.*/mod_name=MiniWar/' "$D"/gradle.properties
-          grep -q '^mod_id=miniwar' "$D"/gradle.properties || echo "mod_id=miniwar" >> "$D"/gradle.properties
+          find "$D"/src -name mods.toml -delete
+          mkdir -p "$D"/src/main/resources/META-INF
+          cat > "$D"/src/main/resources/META-INF/mods.toml <<'TOML'
+          modLoader="javafml"
+          loaderVersion="[61,)"
+          license="MIT"
+
+          [[mods]]
+          modId="miniwar"
+          version="1.0.0"
+          displayName="MiniWar"
+          description="Colored soldiers with orders"
+
+          [[dependencies.miniwar]]
+          modId="forge"
+          mandatory=true
+          versionRange="[61.2.0,)"
+          ordering="NONE"
+          side="BOTH"
+
+          [[dependencies.miniwar]]
+          modId="minecraft"
+          mandatory=true
+          versionRange="[1.21.11,1.22)"
+          ordering="NONE"
+          side="BOTH"
+          TOML
           echo "--- gradle.properties ---"
-          grep -n "^mod_" "$D"/gradle.properties
+          grep -n "^mod_" "$D"/gradle.properties || true
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -53,6 +79,7 @@ jobs:
       - name: Show mods.toml from jar
         run: |
           J=$(ls ${{ env.PROJECT_DIR }}/build/libs/*.jar | head -1)
+          echo "$J"
           unzip -p "$J" META-INF/mods.toml | head -30
 
       - name: Upload jar
